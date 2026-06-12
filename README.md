@@ -4,7 +4,6 @@ Developed by Florent MENUS
 
 # Install project
 Be sure you are on root of the project and run :
-
 ```bash
 npm install
 ```
