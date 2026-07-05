@@ -62,11 +62,29 @@ app.post("/register", async (req, res) => {
     }
 });
 
-// Get secrets
+// Get current user info
+app.get("/api/me", checkAuth, (req, res) => {
+    res.json({ id: req.user.id, username: req.user.username });
+});
+
+// Save a mission report
+app.post("/api/reports", checkAuth, (req, res) => {
+    const { content } = req.body;
+    if (!content) return res.status(400).send("Le contenu du rapport est requis.");
+    try {
+        db.prepare("INSERT INTO reports (content, user_id) VALUES (?, ?)").run(content, req.user.id);
+        res.status(201).send("Rapport enregistré.");
+    } catch (err) {
+        res.status(500).send(`Erreur : impossible d'enregistrer le rapport. ${err.message}`);
+    }
+});
+
+// Access to secrets
 app.get("/api/secrets", checkAuth, (req, res) => {
     res.sendFile(__dirname + "/api/secrets.json");
 });
 
+// Access to private pages
 app.get("/bat-computer", checkAuth, (req, res) => {
     res.sendFile(__dirname + "/private/bat-computer.html");
 });
