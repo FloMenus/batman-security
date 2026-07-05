@@ -1,17 +1,10 @@
-const username = prompt("Nom d'utilisateur :");
-const password = prompt("Mot de passe :");
-
-const headers = new Headers();
-// btoa is equivalent for base64 encoding in the browser
-headers.set('Authorization', 'Basic ' + btoa(username + ':' + password));
-
-fetch('/api/me', { headers })
+fetch('/api/me')
   .then(res => res.json())
   .then(data => {
     document.getElementById('welcome').textContent = `Bienvenue, Justicier ${data.username}`;
   });
 
-fetch('/api/secrets', { headers })
+fetch('/api/secrets')
   .then(res => res.json())
   .then(secrets => {
     const container = document.getElementById('secrets');
