@@ -1,13 +1,39 @@
-fetch('/api/me')
-  .then(res => res.json())
+async function fetchWithRetry(url, options = {}) {
+  let response = await fetch(url, options);
+
+  if (response.status === 401) {
+    console.warn("JWT expiré. Tentative de rafraîchissement automatique...");
+    const refreshResponse = await fetch('/api/auth/refresh', { method: 'POST' });
+
+    if (refreshResponse.ok) {
+      console.log("Nouveau JWT obtenu ! Rejeu de la requête initiale.");
+      response = await fetch(url, options);
+    } else {
+      console.error("Le Refresh Token est également invalide ou révoqué.");
+      window.location.href = '/auth/login';
+      return null;
+    }
+  }
+  return response;
+}
+
+fetchWithRetry('/api/me')
+  .then(res => {
+    if (res) return res.json();
+  })
   .then(data => {
-    document.getElementById('welcome').innerText = `Bienvenue, Justicier ${data.username}`;
+    if (data) {
+      document.getElementById('welcome').innerText = `Bienvenue, Justicier ${data.username}`;
+    }
   })
   .catch(err => console.error("Erreur d'affichage :", err));
 
-fetch('/api/secrets')
-  .then(res => res.json())
+fetchWithRetry('/api/secrets')
+  .then(res => {
+    if (res) return res.json();
+  })
   .then(secrets => {
+    if (!secrets) return;
     const container = document.getElementById('secrets');
     secrets.forEach(secret => {
       const card = document.createElement('div');
