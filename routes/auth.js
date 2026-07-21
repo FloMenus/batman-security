@@ -18,7 +18,7 @@ router.post('/login', async (req, res) => {
     const { username, password } = req.body;
     const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-        return res.status(401).redirect('/auth/login');
+        return res.status(401).json({ message: 'Identifiants incorrects.' });
     }
 
     if (user.two_factor_enabled === 0) {
@@ -105,6 +105,31 @@ router.post('/2fa/setup', checkJWT, async (req, res) => {
 
     const qrCode = await qrcode.toDataURL(uri);
     res.json({ qrCode, secret });
+});
+
+router.post('/verify-2fa', (req, res) => {
+    const { username, code } = req.body;
+    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+
+    if (!user || !user.two_factor_secret)
+        return res.status(401).json({ message: 'Utilisateur invalide.' });
+
+    if (!authenticator.verify({ token: code, secret: user.two_factor_secret }))
+        return res.status(401).json({ message: 'Code invalide ou expiré.' });
+
+    const accessToken = jwt.sign(
+        { id: user.id, username: user.username },
+        process.env.JWT_SECRET,
+        { expiresIn: '15m' }
+    );
+
+    const refreshToken = crypto.randomBytes(40).toString('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare('INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES (?, ?, ?)').run(refreshToken, user.id, expiresAt);
+
+    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 60 * 1000 });
+    res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'strict', maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.status(200).json({ message: 'Authentification complète.' });
 });
 
 router.post('/2fa/confirm', checkJWT, (req, res) => {

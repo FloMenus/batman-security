@@ -15,20 +15,37 @@
 <body class="d-flex justify-content-center align-items-center vh-100">
   <div class="card p-4" style="width: 22rem;">
     <h2 class="text-warning text-center mb-4">Batcave</h2>
-    <form method="POST" action="/auth/login">
-      <div class="mb-3">
-        <label for="username" class="form-label text-white">Nom d'utilisateur</label>
-        <input type="text" id="username" name="username" class="form-control" placeholder="Nom d'utilisateur" required />
-      </div>
-      <div class="mb-3">
-        <label for="password" class="form-label text-white">Mot de passe</label>
-        <input type="password" id="password" name="password" class="form-control" placeholder="Mot de passe" required />
-      </div>
-      <button type="submit" class="btn btn-warning w-100">Se connecter</button>
-      <p class="text-center mt-3">
-        <a href="/register.html" class="text-warning text-decoration-none">Pas encore de compte ? S'inscrire</a>
-      </p>
-    </form>
+
+    <div id="step-login">
+      <form id="login-form">
+        <div class="mb-3">
+          <label for="username" class="form-label text-white">Nom d'utilisateur</label>
+          <input type="text" id="username" name="username" class="form-control" placeholder="Nom d'utilisateur" required />
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label text-white">Mot de passe</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Mot de passe" required />
+        </div>
+        <button type="submit" class="btn btn-warning w-100">Se connecter</button>
+        <p id="login-error" class="text-danger text-center mt-2 small"></p>
+        <p class="text-center mt-3">
+          <a href="/register.html" class="text-warning text-decoration-none">Pas encore de compte ? S'inscrire</a>
+        </p>
+      </form>
+    </div>
+
+    <div id="step-totp" style="display:none;">
+      <p class="text-white text-center mb-3">Saisissez le code à 6 chiffres de votre application d'authentification.</p>
+      <form id="totp-form">
+        <div class="mb-3">
+          <label for="totp-code" class="form-label text-white">Code TOTP</label>
+          <input type="text" id="totp-code" class="form-control text-center" placeholder="000000" maxlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-warning w-100">Valider</button>
+        <p id="totp-error" class="text-danger text-center mt-2 small"></p>
+      </form>
+    </div>
   </div>
+  <script src="/login.js"></script>
 </body>
 </html>
