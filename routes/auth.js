@@ -22,14 +22,14 @@ router.post('/login', async (req, res) => {
     const accessToken = jwt.sign(
         { id: user.id, username: user.username },
         process.env.JWT_SECRET,
-        { expiresIn: '15s' }
+        { expiresIn: '15m' }
     );
 
     const refreshToken = crypto.randomBytes(40).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     db.prepare('INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES (?, ?, ?)').run(refreshToken, user.id, expiresAt);
 
-    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 1000 });
+    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 60 * 1000 });
     res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'strict', maxAge: 7 * 24 * 60 * 60 * 1000 });
     res.redirect('/bat-computer');
 });
@@ -48,10 +48,10 @@ router.post('/refresh', (req, res) => {
     const accessToken = jwt.sign(
         { id: user.id, username: user.username },
         process.env.JWT_SECRET,
-        { expiresIn: '15s' }
+        { expiresIn: '15m' }
     );
 
-    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 1000 });
+    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 60 * 1000 });
     res.status(200).json({ message: 'Token rafraîchi.' });
 });
 
