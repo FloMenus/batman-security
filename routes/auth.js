@@ -1,5 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const path = require('path');
 const db = require('../config/db');
 
@@ -15,21 +17,31 @@ router.post('/login', async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
         return res.status(401).redirect('/auth/login');
     }
-    req.session.regenerate((err) => {
-        if (err) return res.status(500).send('Erreur serveur.');
-        req.session.user = { id: user.id, username: user.username };
-        req.session.save((err) => {
-            if (err) return res.status(500).send('Erreur serveur.');
-            res.redirect('/bat-computer');
-        });
-    });
+
+    const accessToken = jwt.sign(
+        { id: user.id, username: user.username },
+        process.env.JWT_SECRET,
+        { expiresIn: '15s' }
+    );
+
+    const refreshToken = crypto.randomBytes(40).toString('hex');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare('INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES (?, ?, ?)').run(refreshToken, user.id, expiresAt);
+
+    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 1000 });
+    res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'strict', maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.redirect('/bat-computer');
 });
 
 router.get('/logout', (req, res) => {
-    req.session.destroy(() => {
-        res.clearCookie('bat_identity');
-        res.redirect('/auth/login');
-    });
+    const cookies = req.headers.cookie || '';
+    const refreshToken = cookies.split(';').find(c => c.trim().startsWith('refreshToken='))?.split('=')[1];
+    if (refreshToken) {
+        db.prepare('DELETE FROM refresh_tokens WHERE token = ?').run(refreshToken);
+    }
+    res.clearCookie('token');
+    res.clearCookie('refreshToken');
+    res.redirect('/auth/login');
 });
 
 router.post('/register', async (req, res) => {
