@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const path = require('path');
 const db = require('../config/db');
+const checkJWT = require('../middlewares/checkAuthJwt');
 
 const router = express.Router();
 
@@ -62,6 +63,26 @@ router.post('/logout', (req, res) => {
     res.clearCookie('token');
     res.clearCookie('refreshToken');
     res.json({ message: 'Déconnexion et révocation réussies.' });
+});
+
+router.post('/change-password', checkJWT, async (req, res) => {
+    const { oldPassword, newPassword } = req.body;
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+
+    if (!(await bcrypt.compare(oldPassword, user.password_hash))) {
+        return res.status(401).json({ message: 'Ancien mot de passe incorrect.' });
+    }
+
+    const anssiRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,}$/;
+    if (!anssiRegex.test(newPassword)) {
+        return res.status(400).json({
+            message: 'Le mot de passe doit contenir au moins 12 caractères, 1 majuscule, 1 minuscule, 1 chiffre et 1 caractère spécial.'
+        });
+    }
+
+    const hash = await bcrypt.hash(newPassword, 10);
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, req.user.id);
+    res.json({ message: 'Mot de passe modifié avec succès.' });
 });
 
 router.post('/register', async (req, res) => {

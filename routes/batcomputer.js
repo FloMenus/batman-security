@@ -28,4 +28,8 @@ router.get('/bat-computer', checkJWT, (req, res) => {
     res.sendFile(path.resolve(__dirname, '..', 'views', 'bat-computer.html'));
 });
 
+router.get('/change-password', checkJWT, (req, res) => {
+    res.sendFile(path.resolve(__dirname, '..', 'views', 'change-password.html'));
+});
+
 module.exports = router;
