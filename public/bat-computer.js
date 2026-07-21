@@ -17,38 +17,42 @@ async function fetchWithRetry(url, options = {}) {
   return response;
 }
 
-fetchWithRetry('/api/me')
-  .then(res => {
-    if (res) return res.json();
-  })
-  .then(data => {
-    if (data) {
-      document.getElementById('welcome').innerText = `Bienvenue, Justicier ${data.username}`;
-    }
-  })
-  .catch(err => console.error("Erreur d'affichage :", err));
+async function loadData() {
+  fetchWithRetry('/api/me')
+    .then(res => { if (res) return res.json(); })
+    .then(data => {
+      if (data) document.getElementById('welcome').innerText = `Bienvenue, Justicier ${data.username}`;
+    })
+    .catch(err => console.error("Erreur d'affichage :", err));
 
-fetchWithRetry('/api/secrets')
-  .then(res => {
-    if (res) return res.json();
-  })
-  .then(secrets => {
-    if (!secrets) return;
-    const container = document.getElementById('secrets');
-    secrets.forEach(secret => {
-      const card = document.createElement('div');
-      card.className = 'card p-3';
-      card.style.width = '18rem';
-      card.innerHTML = `
-        <div class="card-body">
-          <h5 class="card-title">${secret.name}</h5>
-          <p class="card-text">${secret.desc}</p>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-  })
-  .catch(err => console.error("Erreur d'affichage :", err));
+  fetchWithRetry('/api/secrets')
+    .then(res => { if (res) return res.json(); })
+    .then(secrets => {
+      if (!secrets) return;
+      const container = document.getElementById('secrets');
+      secrets.forEach(secret => {
+        const card = document.createElement('div');
+        card.className = 'card p-3';
+        card.style.width = '18rem';
+        card.innerHTML = `
+          <div class="card-body">
+            <h5 class="card-title">${secret.name}</h5>
+            <p class="card-text">${secret.desc}</p>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    })
+    .catch(err => console.error("Erreur d'affichage :", err));
+}
+
+loadData();
+
+document.getElementById('reload-btn').addEventListener('click', () => {
+  document.getElementById('welcome').innerText = '';
+  document.getElementById('secrets').innerHTML = '';
+  loadData();
+});
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
   await fetch('/api/auth/logout', { method: 'POST' });
