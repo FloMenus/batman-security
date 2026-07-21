@@ -1,8 +1,9 @@
 fetch('/api/me')
   .then(res => res.json())
   .then(data => {
-    document.getElementById('welcome').textContent = `Bienvenue, Justicier ${data.username}`;
-  });
+    document.getElementById('welcome').innerText = `Bienvenue, Justicier ${data.username}`;
+  })
+  .catch(err => console.error("Erreur d'affichage :", err));
 
 fetch('/api/secrets')
   .then(res => res.json())
@@ -20,4 +21,10 @@ fetch('/api/secrets')
       `;
       container.appendChild(card);
     });
-  });
+  })
+  .catch(err => console.error("Erreur d'affichage :", err));
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  window.location.href = '/auth/login';
+});

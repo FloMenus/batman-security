@@ -33,15 +33,35 @@ router.post('/login', async (req, res) => {
     res.redirect('/bat-computer');
 });
 
-router.get('/logout', (req, res) => {
+router.post('/refresh', (req, res) => {
     const cookies = req.headers.cookie || '';
     const refreshToken = cookies.split(';').find(c => c.trim().startsWith('refreshToken='))?.split('=')[1];
+    if (!refreshToken) return res.status(401).json({ message: 'Refresh token manquant.' });
+
+    const stored = db.prepare('SELECT * FROM refresh_tokens WHERE token = ?').get(refreshToken);
+    if (!stored || new Date(stored.expires_at) < new Date()) {
+        return res.status(401).json({ message: 'Refresh token invalide ou expiré.' });
+    }
+
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(stored.user_id);
+    const accessToken = jwt.sign(
+        { id: user.id, username: user.username },
+        process.env.JWT_SECRET,
+        { expiresIn: '15s' }
+    );
+
+    res.cookie('token', accessToken, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 1000 });
+    res.status(200).json({ message: 'Token rafraîchi.' });
+});
+
+router.post('/logout', (req, res) => {
+    const refreshToken = req.headers.cookie?.split(';').find(c => c.trim().startsWith('refreshToken='))?.split('=')[1];
     if (refreshToken) {
         db.prepare('DELETE FROM refresh_tokens WHERE token = ?').run(refreshToken);
     }
     res.clearCookie('token');
     res.clearCookie('refreshToken');
-    res.redirect('/auth/login');
+    res.json({ message: 'Déconnexion et révocation réussies.' });
 });
 
 router.post('/register', async (req, res) => {

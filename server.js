@@ -9,6 +9,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
 app.use('/auth', authRouter);
+app.use('/api/auth', authRouter);
 app.use('/', batcomputerRouter);
 
 const PORT = process.env.PORT;
