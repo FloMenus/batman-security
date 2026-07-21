@@ -5,9 +5,14 @@ db.prepare(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE,
-    password_hash TEXT
+    password_hash TEXT,
+    two_factor_secret TEXT,
+    two_factor_enabled INTEGER DEFAULT 0
   )
 `).run();
+
+try { db.prepare('ALTER TABLE users ADD COLUMN two_factor_secret TEXT').run(); } catch {}
+try { db.prepare('ALTER TABLE users ADD COLUMN two_factor_enabled INTEGER DEFAULT 0').run(); } catch {}
 
 db.prepare(`
   CREATE TABLE IF NOT EXISTS reports (
