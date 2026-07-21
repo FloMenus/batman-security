@@ -3,6 +3,8 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const path = require('path');
+const { authenticator } = require('@otplib/preset-v11');
+const qrcode = require('qrcode');
 const db = require('../config/db');
 const checkJWT = require('../middlewares/checkAuthJwt');
 
@@ -101,6 +103,16 @@ router.post('/register', async (req, res) => {
     } catch (err) {
         res.status(500).send(`Erreur : impossible de créer l'utilisateur. ${err.message}`);
     }
+});
+
+router.post('/2fa/setup', checkJWT, async (req, res) => {
+    const secret = authenticator.generateSecret();
+    const uri = authenticator.keyuri(req.user.username, 'Batcave', secret);
+
+    db.prepare('UPDATE users SET two_factor_secret = ? WHERE id = ?').run(secret, req.user.id);
+
+    const qrCode = await qrcode.toDataURL(uri);
+    res.json({ qrCode, secret });
 });
 
 module.exports = router;
