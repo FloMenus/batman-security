@@ -115,4 +115,18 @@ router.post('/2fa/setup', checkJWT, async (req, res) => {
     res.json({ qrCode, secret });
 });
 
+router.post('/2fa/confirm', checkJWT, (req, res) => {
+    const { code } = req.body;
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+
+    if (!user.two_factor_secret)
+        return res.status(400).json({ message: 'Aucun secret 2FA en attente.' });
+
+    if (!authenticator.verify({ token: code, secret: user.two_factor_secret }))
+        return res.status(401).json({ message: 'Code invalide ou expiré.' });
+
+    db.prepare('UPDATE users SET two_factor_enabled = 1 WHERE id = ?').run(req.user.id);
+    res.json({ message: '2FA activée avec succès.' });
+});
+
 module.exports = router;
