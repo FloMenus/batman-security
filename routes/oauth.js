@@ -1,5 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
 const router = express.Router();
@@ -105,7 +106,6 @@ router.get('/callback/:provider', async (req, res) => {
         const profile = await fetchUserProfile(config, provider, accessToken);
         const user = upsertOAuthUser(provider, profile);
 
-        const jwt = require('jsonwebtoken');
         const token = jwt.sign(
             { id: user.id, username: profile.display_name },
             process.env.JWT_SECRET,
@@ -116,12 +116,12 @@ router.get('/callback/:provider', async (req, res) => {
         const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
         db.prepare('INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES (?, ?, ?)').run(refreshToken, user.id, expiresAt);
 
-        res.cookie('token', token, { httpOnly: true, sameSite: 'strict', maxAge: 15 * 60 * 1000 });
-        res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'strict', maxAge: 7 * 24 * 60 * 60 * 1000 });
+        res.cookie('token', token, { httpOnly: true, sameSite: 'lax', maxAge: 15 * 60 * 1000 });
+        res.cookie('refreshToken', refreshToken, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 });
         res.redirect('/bat-computer');
     } catch (err) {
         console.error(`Erreur OAuth ${provider}:`, err.message);
-        res.redirect('/auth/login?error=oauth_failed');
+        res.redirect(`/auth/login?error=${encodeURIComponent(err.message)}`);
     }
 });
 
