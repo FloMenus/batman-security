@@ -107,7 +107,7 @@ router.get('/callback/:provider', async (req, res) => {
 
         const jwt = require('jsonwebtoken');
         const token = jwt.sign(
-            { id: user.id, username: user.display_name },
+            { id: user.id, username: profile.display_name },
             process.env.JWT_SECRET,
             { expiresIn: '15m' }
         );
