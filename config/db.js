@@ -33,4 +33,17 @@ db.prepare(`
   )
 `).run();
 
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS oauth_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    email TEXT,
+    display_name TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    UNIQUE (provider, provider_id)
+  )
+`).run();
+
 module.exports = db;
